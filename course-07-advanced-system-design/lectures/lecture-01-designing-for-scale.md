@@ -80,7 +80,7 @@ Apply changes in this order. Stop when the numbers fit.
 
 ### 6. Worked sketch: read-heavy redirect service
 
-100 million new URLs per day is about **1,160 writes/sec**. At a 100:1 read ratio that is about **116,000 reads/sec**.
+100 million new URLs per day is `1e8 / 86,400 ≈ 1,160` writes/sec, rounded to **1,200 writes/sec** on average. At a 100:1 read ratio that is **120,000 reads/sec** on average. Peak is 2× the average: **2,400 writes/sec** and **240,000 reads/sec**.
 
 - Writes fit on a modest primary, especially if IDs are generated in batches so the database is not the ID allocator.
 - Reads do not. A cache in front of the mapping, plus replicas, is the design. The database is the source of truth, not the serving path.
