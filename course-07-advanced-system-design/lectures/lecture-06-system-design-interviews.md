@@ -24,7 +24,7 @@ One or two estimates that change the design are worth more than a page of arithm
 - Convert per-day totals to per-second, and apply a peak factor.
 - Estimate storage as `records × bytes × replicas × years`.
 - Estimate bandwidth as `QPS × bytes`.
-- Say which number forced a decision: "116k reads/sec means the database is not on the redirect path."
+- Say which number forced a decision: "120,000 reads/sec on average, and 240,000 at peak, means the database is not on the redirect path."
 
 Round to one significant figure and keep the formula visible. The interviewer is checking the formula, not the last digit. The exercises in this course show the formulas next to the architecture so you can practice saying them out loud.
 
@@ -52,7 +52,7 @@ If you are still drawing new boxes at the end, you never reached the hard part.
 
 A trade-off is a sentence with both sides and a reason:
 
-- "Redirects are eventually consistent with the write for up to the cache TTL, which I set to one minute, because a stale redirect is rare and a 116k QPS read of the primary is not."
+- "Redirects are eventually consistent with the write for up to the cache TTL, which I set to one minute, because a stale redirect is rare and a 120,000 QPS average read of the primary (240,000 at peak) is not."
 - "I accept losing the in-flight second of analytics on a region failure because those events are derived, not the mapping."
 
 Avoid "it depends" with no condition, and avoid a distributed-systems slogan ("we'll use Kafka for scalability") that is not tied to a number.

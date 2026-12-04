@@ -6,11 +6,12 @@ Build a double-entry payment ledger with idempotent transaction processing. This
 ## Architecture
 
 ```
-API Client --> Payment API --> Ledger Service --> PostgreSQL (double-entry ledger)
+API Client --> Payment API --> Ledger Service --> SQLite file ledger.db (double-entry ledger)
                                               --> Audit Log
                                               --> Notification Service
 ```
 
+The lab stores the ledger in a local SQLite file (`ledger.db` by default, or the `LEDGER_DB` path). PostgreSQL is an optional production swap for the same double-entry schema and unique idempotency key. This setup does not connect to PostgreSQL: `db.py` uses SQLite, including `AUTOINCREMENT`, so a swap means replacing that connection rather than changing a flag.
 
 ## Learning Objectives
 - Implement double-entry bookkeeping for financial transactions.

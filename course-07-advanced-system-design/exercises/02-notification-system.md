@@ -22,22 +22,24 @@ In scope: accept a notification, fan it out to the user's enabled channels, retr
 - Critical: visible to the provider within 1 second, p99, when the device is reachable.
 - Normal: within 10 seconds.
 - Do not drop accepted critical notifications. Marketing may be shed under load.
-- Peak accept rate: 100,000 notifications/sec average design point, with headroom to 1,000,000/sec by adding consumers. (A sustained 1,000,000/sec is a different budget; the estimate below shows why.)
+- Average accept rate: 100,000 notifications/sec. That sustained rate is what the daily storage estimate uses. Peak accept rate: 1,000,000/sec, by adding consumers. A sustained 1,000,000/sec is a different budget; the estimate below shows why.
 
 ## Capacity estimates
 
 ```
-accept rate        = 1e5 / sec sustained design point
+accept rate        = 1e5 / sec average (sustained design point)
+peak accept rate   = 1e6 / sec, by adding consumers
 payload            = ~1 KB (ids, template, params; not rendered bodies)
-ingress            = 1e5 × 1 KB ≈ 100 MB/s
+ingress average    = 1e5 × 1 KB ≈ 100 MB/s
+ingress peak       = 1e6 × 1 KB ≈ 1 GB/s while the spike lasts
 fan-out            = assume 1.5 channel attempts per notification
-provider calls     = 1.5e5 / sec
+provider calls     = 1.5e5 / sec average, 1.5e6 / sec at peak
 inbox retention    = 30 days, 20% of notifications are in-app
-inbox rows / day   = 1e5 × 86400 × 0.2 ≈ 1.7×10^9
+inbox rows / day   = average 1e5 × 86400 × 0.2 ≈ 1.7×10^9
 inbox storage      = 1.7×10^9 × 30 × 500 B ≈ 26 TB/month of retention, before replicas
 ```
 
-100 MB/s of log ingress is a normal Kafka-sized problem. 1,000,000/sec would be ~1 GB/s and about 86 billion notifications a day, which forces a dedicated multi-cluster log and a hard look at whether marketing belongs in the same pipeline. The design below shards by priority so that question has a seam.
+100 MB/s of average log ingress is a normal Kafka-sized problem. Peak ingress at 1,000,000/sec is about 1 GB/s while the spike lasts. A sustained 1,000,000/sec would be about 86 billion notifications a day, which forces a dedicated multi-cluster log and a hard look at whether marketing belongs in the same pipeline. The design below shards by priority so that question has a seam.
 
 Provider rate limits, not our CPU, cap SMS. Treat SMS as a quota problem ([Lecture 4](../lectures/lecture-04-rate-limiting.md)).
 
@@ -135,7 +137,7 @@ Critical bypasses the bulk topic entirely. It does not bypass the database row. 
 | Decision | Gain | Cost |
 |----------|------|------|
 | Separate topics by priority | Critical stays inside 1 second while marketing backs up | Three times the operational surface. Worth it because the latency budgets differ by 10×. |
-| Database row before the log | We can sweep and recover a lost append | Accept path does a write. At 1e5/sec this is a partitioned store, keyed by `user_id` so a user's dedup check is local. |
+| Database row before the log | We can sweep and recover a lost append | Accept path does a write. At the 1e5/sec average this is a partitioned store, keyed by `user_id` so a user's dedup check is local. |
 | At-least-once to providers, idempotent workers | No silent loss on timeout | Users can still see a duplicate if the provider applied the call and the response was lost, and the provider itself is not idempotent. We pass our `notification_id` where the provider allows an idempotency key, and we accept rare duplicates for email. |
 | Inbox partitioned by user | Mailbox reads are one partition | A global "unread count across the product" is an offline job, not a query. |
 | Shed bulk first | Critical and the cluster survive | Marketing delivery rate drops during an incident. That is the point. |
