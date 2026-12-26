@@ -47,9 +47,9 @@ The number that drives the design is **~240k peak redirects/sec**. The write rat
 ```
 POST /v1/urls
 { "url": "https://example.com/a-very-long-path", "ttl_seconds": 31536000 }
-→ 201 { "code": "3Kx9Qa", "short_url": "https://short.example/3Kx9Qa", "expires_at": "..." }
+→ 201 { "code": "3Kx9Qa2", "short_url": "https://short.example/3Kx9Qa2", "expires_at": "..." }
 
-GET /3Kx9Qa
+GET /3Kx9Qa2
 → 301 Location: https://example.com/a-very-long-path
 → 404 if missing
 → 410 if expired
